@@ -9,12 +9,12 @@ package org.jetbrains.kotlin.formver.plugin.runners
 import org.jetbrains.kotlin.formver.common.services.DiagnosticsCollector
 import org.jetbrains.kotlin.formver.common.services.PluginAnnotationsProvider
 import org.jetbrains.kotlin.formver.common.services.TagCollector
+import org.jetbrains.kotlin.formver.common.services.configureFirDiagnosticTest
 import org.jetbrains.kotlin.formver.plugin.compiler.PluginErrors
 import org.jetbrains.kotlin.formver.plugin.services.*
 import org.jetbrains.kotlin.test.FirParser
 import org.jetbrains.kotlin.test.TargetBackend
 import org.jetbrains.kotlin.test.builders.TestConfigurationBuilder
-import org.jetbrains.kotlin.test.configuration.commonServicesConfigurationForCodegenAndDebugTest
 import org.jetbrains.kotlin.test.directives.DiagnosticsDirectives.RENDER_DIAGNOSTICS_FULL_TEXT
 import org.jetbrains.kotlin.test.directives.FirDiagnosticsDirectives.ENABLE_PLUGIN_PHASES
 import org.jetbrains.kotlin.test.directives.LanguageSettingsDirectives.LANGUAGE
@@ -85,7 +85,7 @@ abstract class AbstractPhasedDiagnosticTest : AbstractKotlinCompilerWithTargetBa
             +RENDER_DIAGNOSTICS_FULL_TEXT
             LANGUAGE with "+PropertyParamAnnotationDefaultTargetMode"
         }
-        commonServicesConfigurationForCodegenAndDebugTest(FrontendKinds.FIR)
+        configureFirDiagnosticTest()
 
         facadeStep(::FirCliJvmFacade)
         handlersStep(FrontendKinds.FIR, compilationStage = CompilationStage.FIRST) {

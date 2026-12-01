@@ -13,8 +13,8 @@ import org.jetbrains.kotlin.fir.analysis.cfa.util.merge
 import org.jetbrains.kotlin.fir.analysis.cfa.util.transformValues
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
+import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression
 import org.jetbrains.kotlin.fir.expressions.FirReturnExpression
-import org.jetbrains.kotlin.fir.expressions.allReceiverExpressions
 import org.jetbrains.kotlin.fir.expressions.arguments
 import org.jetbrains.kotlin.fir.expressions.toResolvedCallableSymbol
 import org.jetbrains.kotlin.fir.resolve.dfa.cfg.CFGNode
@@ -27,7 +27,7 @@ import org.jetbrains.kotlin.fir.resolve.dfa.cfg.FunctionCallExitNode
 import org.jetbrains.kotlin.fir.resolve.dfa.cfg.JumpNode
 import org.jetbrains.kotlin.fir.resolve.dfa.cfg.ThrowExceptionNode
 import org.jetbrains.kotlin.fir.resolve.dfa.cfg.VariableAssignmentNode
-import org.jetbrains.kotlin.fir.resolve.dfa.cfg.VariableDeclarationNode
+import org.jetbrains.kotlin.fir.resolve.dfa.cfg.VariableDeclarationExitNode
 import org.jetbrains.kotlin.formver.locality.plugin.Locality
 import org.jetbrains.kotlin.formver.locality.plugin.resolveLocality
 import org.jetbrains.kotlin.formver.type.plugin.CallArgumentTypeFactsMapper
@@ -94,8 +94,8 @@ class GraphUniquenessStatesAnalyzer(
         return data.transformValues { data -> data.put(Unit, data.getOrInitialize()) }
     }
 
-    override fun visitVariableDeclarationNode(
-        node: VariableDeclarationNode,
+    override fun visitVariableDeclarationExitNode(
+        node: VariableDeclarationExitNode,
         data: PathAwareUniquenessStateFlow
     ): PathAwareUniquenessStateFlow {
         val declaration = node.fir
@@ -170,8 +170,7 @@ class GraphUniquenessStatesAnalyzer(
             return data.transformValues { data ->
                 var newUniquenessState = data.getOrInitialize()
 
-                // NOTE: `allReceiverExpressions` also includes context arguments.
-                for (receiver in call.allReceiverExpressions) {
+                for (receiver in call.receiverExpressions) {
                     newUniquenessState = receiver.resolveAccessState().move(newUniquenessState)
                 }
 
@@ -193,8 +192,9 @@ class GraphUniquenessStatesAnalyzer(
         with(context) {
             return data.transformValues { data ->
                 var newUniquenessState = data.getOrInitialize()
-                val explicitReceiver = call.explicitReceiver
-                val receiverParameterSymbol = call.toResolvedCallableSymbol()?.receiverParameterSymbol
+                val access = call as? FirQualifiedAccessExpression
+                val explicitReceiver = access?.explicitReceiver
+                val receiverParameterSymbol = access?.toResolvedCallableSymbol()?.receiverParameterSymbol
 
                 if (receiverParameterSymbol != null && explicitReceiver != null && receiverParameterSymbol.resolveLocality() == Locality.Local) {
                     newUniquenessState = explicitReceiver.resolveAccessState().initialize(newUniquenessState)

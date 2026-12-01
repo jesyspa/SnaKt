@@ -8,12 +8,12 @@ package org.jetbrains.kotlin.formver.plugin.runners
 import org.jetbrains.kotlin.formver.common.services.DiagnosticsCollector
 import org.jetbrains.kotlin.formver.common.services.PluginAnnotationsProvider
 import org.jetbrains.kotlin.formver.common.services.TagCollector
+import org.jetbrains.kotlin.formver.common.services.configureFirDiagnosticTest
 import org.jetbrains.kotlin.formver.common.services.runChecks
 import org.jetbrains.kotlin.formver.plugin.services.LocalityExtensionRegistrarConfigurator
 import org.jetbrains.kotlin.test.FirParser
 import org.jetbrains.kotlin.test.TargetBackend
 import org.jetbrains.kotlin.test.builders.TestConfigurationBuilder
-import org.jetbrains.kotlin.test.configuration.commonServicesConfigurationForCodegenAndDebugTest
 import org.jetbrains.kotlin.test.directives.DiagnosticsDirectives.RENDER_DIAGNOSTICS_FULL_TEXT
 import org.jetbrains.kotlin.test.directives.FirDiagnosticsDirectives.ENABLE_PLUGIN_PHASES
 import org.jetbrains.kotlin.test.directives.LanguageSettingsDirectives.LANGUAGE
@@ -54,7 +54,7 @@ class DiagnosticHandler(testServices: TestServices) : FirAnalysisHandler(testSer
             FirDiagnosticCollectorService(testServices).getFrontendDiagnosticsForModule(info)
 
         module.files.forEach { file ->
-            val testFile = info.allFirFiles[file]!!
+            val testFile = info.allFirFilesByTestFile[file]!!
             val diagnostics = frontendDiagnosticsPerFile[testFile]
             val simpleDiagnostics = diagnostics.map { it.diagnostic }
             testServices.tagCollector.reportDiagnostics(file, simpleDiagnostics)
@@ -77,7 +77,7 @@ abstract class AbstractLocalityDiagnosticTest : AbstractKotlinCompilerWithTarget
             +RENDER_DIAGNOSTICS_FULL_TEXT
             LANGUAGE with "+PropertyParamAnnotationDefaultTargetMode"
         }
-        commonServicesConfigurationForCodegenAndDebugTest(FrontendKinds.FIR)
+        configureFirDiagnosticTest()
 
         useAdditionalService(::ConversionDiagnosticsCollector)
         useAdditionalService(::LocalityTagsCollector)
