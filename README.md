@@ -49,7 +49,7 @@ local repository here: it's necessary to find the compiler plugin for the plugin
 
 ```kotlin
 plugins {
-    kotlin("jvm") version "2.3.0"
+    kotlin("jvm") version "2.5.0"
     id("org.jetbrains.kotlin.formver") version "0.1.0-SNAPSHOT"
 }
 
@@ -95,11 +95,11 @@ Applying the Gradle plugin automatically adds a dependency on `formver.annotatio
 
 ### Running from the command line
 
-To execute the plugin directly, build the plugin and then
-specify the plugin `.jar` with `-Xplugin=`:
+To execute the plugin directly, build the plugin and pass the plain plugin jar to
+Kotlin 2.5.0's `kotlinc` with `-Xplugin=`:
 
 ```sh
-kotlinc -language-version 2.0 -Xplugin=path-to-plugin.jar myfile.kt
+kotlinc -Xplugin=path-to-plugin.jar myfile.kt
 ```
 
 The plugin accepts a number of command line options which can be passed via

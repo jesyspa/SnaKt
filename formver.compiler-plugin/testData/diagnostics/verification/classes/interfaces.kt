@@ -172,12 +172,12 @@ abstract class H {
 class G : E, F()
 class I : E, H()
 
-fun <!VIPER_TEXT!>testVarVal<!>() {
+fun <!VIPER_TEXT!>testVarVal<!>(): Boolean {
     val g = G()
-    g.field
     g.field = 1
 
     val i = I()
-    i.field
     i.field = 1
+
+    return g.field == 1 && i.field == 0
 }

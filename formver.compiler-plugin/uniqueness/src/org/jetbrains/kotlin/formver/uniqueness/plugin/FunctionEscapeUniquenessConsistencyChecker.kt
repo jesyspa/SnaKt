@@ -8,7 +8,10 @@ import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
 import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirFunctionChecker
 import org.jetbrains.kotlin.fir.declarations.FirFunction
+import org.jetbrains.kotlin.fir.expressions.FirCall
+import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall
 import org.jetbrains.kotlin.fir.expressions.FirExpression
+import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression
 import org.jetbrains.kotlin.fir.expressions.FirReturnExpression
 import org.jetbrains.kotlin.fir.expressions.allReceiverExpressions
 import org.jetbrains.kotlin.fir.expressions.arguments
@@ -20,6 +23,13 @@ import org.jetbrains.kotlin.fir.resolve.dfa.controlFlowGraph
 import org.jetbrains.kotlin.fir.types.resolvedType
 import org.jetbrains.kotlin.formver.uniqueness.plugin.UniquenessErrors.ESCAPE_UNIQUENESS_INCONSISTENCY
 import org.jetbrains.kotlin.formver.uniqueness.plugin.UniquenessErrors.CONTEXT_ESCAPE_UNIQUENESS_INCONSISTENCY
+
+internal val FirCall.receiverExpressions: List<FirExpression>
+    get() = when (this) {
+        is FirQualifiedAccessExpression -> allReceiverExpressions
+        is FirDelegatedConstructorCall -> listOfNotNull(dispatchReceiver) + contextArguments
+        else -> emptyList()
+    }
 
 /**
  * Resolves expressions that leave the current function state through this CFG node.
@@ -33,7 +43,7 @@ fun CFGNode<*>.resolveEscapes(): Sequence<FirExpression> =
             sequenceOf(result)
         }
 
-        is FunctionCallEnterNode -> fir.allReceiverExpressions.asSequence() + fir.arguments
+        is FunctionCallEnterNode -> fir.receiverExpressions.asSequence() + fir.arguments
 
         else -> emptySequence()
     }

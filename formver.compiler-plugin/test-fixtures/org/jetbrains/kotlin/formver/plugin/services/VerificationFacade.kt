@@ -1,10 +1,11 @@
 package org.jetbrains.kotlin.formver.plugin.services
 
+import org.jetbrains.kotlin.diagnostics.DiagnosticBaseContext
 import org.jetbrains.kotlin.diagnostics.InternalDiagnosticFactoryMethod
 import org.jetbrains.kotlin.diagnostics.KtDiagnostic
 import org.jetbrains.kotlin.diagnostics.SourceElementPositioningStrategies
 import org.jetbrains.kotlin.fir.FirElement
-import org.jetbrains.kotlin.fir.declarations.FirSimpleFunction
+import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.visitors.FirDefaultVisitorVoid
 import org.jetbrains.kotlin.formver.common.services.runChecks
 import org.jetbrains.kotlin.formver.core.shouldVerify
@@ -39,7 +40,7 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
     /**
      * Returns true iff the given [decl] should be verified.
      */
-    fun shouldVerify(decl: FirSimpleFunction, testServices: TestServices): Boolean =
+    fun shouldVerify(decl: FirNamedFunction, testServices: TestServices): Boolean =
         decl.shouldVerify == true && !shouldSkipByTestMode(testServices)
 
     /**
@@ -52,21 +53,21 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
         inputArtifact: FirOutputArtifact
     ): FirOutputArtifact {
         inputArtifact.partsForDependsOnModules.forEach { part ->
-            val toVerify: MutableList<Pair<TestFile, FirSimpleFunction>> = mutableListOf()
-            part.firFiles.map { (testFile, firFile) ->
+            val toVerify: MutableList<Pair<TestFile, FirNamedFunction>> = mutableListOf()
+            part.firFilesByTestFile.map { (testFile, firFile) ->
                 firFile.accept(object : FirDefaultVisitorVoid() {
                     override fun visitElement(element: FirElement) {
                         when (element) {
-                            is FirSimpleFunction -> visitSimpleFunction(element)
+                            is FirNamedFunction -> visitNamedFunction(element)
                             else -> element.acceptChildren(this)
                         }
                     }
 
-                    override fun visitSimpleFunction(simpleFunction: FirSimpleFunction) {
-                        if (shouldVerify(simpleFunction, testServices)) {
-                            toVerify.add(Pair(testFile, simpleFunction))
+                    override fun visitNamedFunction(namedFunction: FirNamedFunction) {
+                        if (shouldVerify(namedFunction, testServices)) {
+                            toVerify.add(Pair(testFile, namedFunction))
                         }
-                        simpleFunction.acceptChildren(this)
+                        namedFunction.acceptChildren(this)
                     }
                 })
             }
@@ -91,15 +92,18 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
     @OptIn(InternalDiagnosticFactoryMethod::class)
     private fun verifyFunction(
         verifier: SiliconFrontend,
-        decl: FirSimpleFunction,
+        decl: FirNamedFunction,
         module: TestModule
     ): List<KtDiagnostic> {
         val results = mutableListOf<KtDiagnostic>()
         val program = decl.viperProgram!!
+        val diagnosticContext = object : DiagnosticBaseContext {
+            override val languageVersionSettings = module.languageVersionSettings
+        }
         val onFailure: (VerifierError) -> Unit = { err ->
             val diagnostics = when (err) {
-                is ConsistencyError -> formatConsistencyError(err, decl, module)
-                is VerificationError -> formatVerificationError(err, decl, module)
+                is ConsistencyError -> formatConsistencyError(err, decl, diagnosticContext)
+                is VerificationError -> formatVerificationError(err, decl, diagnosticContext)
             }
             results.add(diagnostics)
         }
@@ -113,8 +117,8 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
 
     @OptIn(InternalDiagnosticFactoryMethod::class)
     private fun formatVerificationError(
-        err: VerificationError, decl: FirSimpleFunction,
-        module: TestModule
+        err: VerificationError, decl: FirNamedFunction,
+        context: DiagnosticBaseContext
     ): KtDiagnostic {
         val source = err.position.unwrapOr { decl.source }!!
         val diagnostic = when (val formattedError = err.formatUserFriendly()) {
@@ -123,7 +127,7 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
                 VerificationErrors.CONDITIONAL_EFFECT_ERROR.on(
                     source, msg.first, msg.second,
                     positioningStrategy = SourceElementPositioningStrategies.DEFAULT,
-                    languageVersionSettings = module.languageVersionSettings
+                    context = context
                 )
             }
 
@@ -132,7 +136,7 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
                 VerificationErrors.VIPER_VERIFICATION_ERROR.on(
                     source, msg,
                     positioningStrategy = SourceElementPositioningStrategies.DEFAULT,
-                    languageVersionSettings = module.languageVersionSettings
+                    context = context
                 )
             }
 
@@ -141,7 +145,7 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
                 VerificationErrors.POSSIBLE_INDEX_OUT_OF_BOUND.on(
                     source, msg.first, msg.second,
                     positioningStrategy = SourceElementPositioningStrategies.DEFAULT,
-                    languageVersionSettings = module.languageVersionSettings
+                    context = context
                 )
             }
 
@@ -150,7 +154,7 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
                 VerificationErrors.INVALID_SUBLIST_RANGE.on(
                     source, msg.first, msg.second,
                     positioningStrategy = SourceElementPositioningStrategies.DEFAULT,
-                    languageVersionSettings = module.languageVersionSettings
+                    context = context
                 )
             }
 
@@ -159,14 +163,14 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
                 VerificationErrors.UNEXPECTED_RETURNED_VALUE.on(
                     source, msg,
                     positioningStrategy = SourceElementPositioningStrategies.DEFAULT,
-                    languageVersionSettings = module.languageVersionSettings
+                    context = context
                 )
             }
 
             null -> {
                 VerificationErrors.VIPER_VERIFICATION_ERROR.on(
                     source, err.msg, positioningStrategy = SourceElementPositioningStrategies.DEFAULT,
-                    languageVersionSettings = module.languageVersionSettings
+                    context = context
                 )
             }
         }
@@ -175,13 +179,13 @@ class ViperProgramVerificationFacade(val testServices: TestServices) :
 
     @OptIn(InternalDiagnosticFactoryMethod::class)
     private fun formatConsistencyError(
-        err: ConsistencyError, decl: FirSimpleFunction,
-        module: TestModule
+        err: ConsistencyError, decl: FirNamedFunction,
+        context: DiagnosticBaseContext
     ): KtDiagnostic {
         val source = err.position.unwrapOr { decl.source }!!
         val diagnostics = VerificationErrors.CONSISTENCY.on(
             source, err.msg, positioningStrategy = SourceElementPositioningStrategies.DEFAULT,
-            languageVersionSettings = module.languageVersionSettings
+            context = context
         )
         return diagnostics!!
     }

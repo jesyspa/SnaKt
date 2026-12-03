@@ -161,9 +161,10 @@ fun Test.setLibraryProperty(propName: String, jarName: String) {
     systemProperty(propName, path)
 }
 
-// The plugin code comes from subprojects. Disable this project's empty jar so it
-// cannot overwrite shadowJar's bundled plugin jar, which has the same filename.
+// The plugin code comes from subprojects. The test-fixture classpath includes
+// this project's ordinary jar path; it must not load a previously shaded plugin.
 tasks.jar {
+    archiveClassifier.set("unbundled")
     enabled = false
 }
 

@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.fir.references.toResolvedSymbol
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.*
 import org.jetbrains.kotlin.fir.types.coneType
+import org.jetbrains.kotlin.fir.types.ResolvedQualifierTypeAccess
 import org.jetbrains.kotlin.fir.types.isUnit
 import org.jetbrains.kotlin.fir.types.resolvedType
 import org.jetbrains.kotlin.fir.visitors.FirVisitor
@@ -102,13 +103,14 @@ object StmtConversionVisitor : FirVisitor<ExpEmbedding, StmtConversionContext>()
         data,
     )
 
+    @OptIn(ResolvedQualifierTypeAccess::class)
     override fun visitResolvedQualifier(
         resolvedQualifier: FirResolvedQualifier, data: StmtConversionContext
     ): ExpEmbedding {
         if (resolvedQualifier.resolvedType.isUnit) return UnitLit
         return handleUnimplementedElement(
             resolvedQualifier.source,
-            "Unsupported resolved qualifier ${resolvedQualifier.symbol?.javaClass?.simpleName ?: "<no symbol>"}",
+            "Unsupported resolved qualifier ${resolvedQualifier.qualifierSymbol?.javaClass?.simpleName ?: "<no symbol>"}",
             data
         )
     }
@@ -475,13 +477,12 @@ object StmtConversionVisitor : FirVisitor<ExpEmbedding, StmtConversionContext>()
         }
 
         val symbol = thisReceiverExpression.calleeReference.boundSymbol
-        tryResolve(symbol as FirBasedSymbol<*>)?.let { return it }
-        val declSymbol = when (symbol) {
-            is FirReceiverParameterSymbol -> symbol.containingDeclarationSymbol
-            is FirValueParameterSymbol -> symbol.containingDeclarationSymbol
-            else -> throw SnaktInternalException(symbol.source, "Unsupported receiver expression type.")
+        if (symbol != null) {
+            tryResolve(symbol)?.let { return it }
+            if (symbol is FirReceiverParameterSymbol) {
+                tryResolve(symbol.containingDeclarationSymbol)?.let { return it }
+            }
         }
-        tryResolve(declSymbol)?.let { return it }
 
         throw SnaktInternalException(thisReceiverExpression.source, "No resolution approach to this symbol worked.")
     }

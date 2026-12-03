@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.formver.plugin.NeverConvert
 import org.jetbrains.kotlin.formver.plugin.AlwaysVerify
 import org.jetbrains.kotlin.formver.plugin.verify
 import org.jetbrains.kotlin.formver.plugin.preconditions
+import org.jetbrains.kotlin.formver.plugin.exists
 
 @AlwaysVerify
 fun <!VIPER_TEXT!>test<!>(idx: Int) {
@@ -22,6 +23,23 @@ inline fun <!VIPER_TEXT!>inlineWithSpecification<!>(bool: Boolean) {
         true
         bool
     }
+}
+
+// Higher-order calls in preconditions are outside the verifier's scope here.
+@NeverConvert
+fun nestedCallback(bool: Boolean, predicate: (() -> Boolean) -> Boolean) {
+    preconditions {
+        bool
+        predicate {
+            <!UNUSED_EXPRESSION!>false<!>
+            bool
+        }
+        exists<Int> {
+            bool
+            it == 0
+        }
+    }
+    preconditions { <!UNUSED_EXPRESSION!>bool<!> }
 }
 
 @AlwaysVerify
