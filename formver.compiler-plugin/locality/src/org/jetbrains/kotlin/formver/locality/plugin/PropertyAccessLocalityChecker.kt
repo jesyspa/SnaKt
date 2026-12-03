@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousFunctionSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirValueParameterSymbol
+import org.jetbrains.kotlin.fir.symbols.resolvedControlFlowGraphReference
 
 context(context: CheckerContext)
 private fun FirFunctionSymbol<*>.declares(symbol: FirBasedSymbol<*>): Boolean {

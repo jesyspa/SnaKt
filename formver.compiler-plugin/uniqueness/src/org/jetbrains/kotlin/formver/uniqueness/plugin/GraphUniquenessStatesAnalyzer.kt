@@ -9,8 +9,8 @@ import org.jetbrains.kotlin.KtFakeSourceElementKind
 import org.jetbrains.kotlin.fir.analysis.cfa.util.ControlFlowInfo
 import org.jetbrains.kotlin.fir.analysis.cfa.util.PathAwareControlFlowGraphVisitor
 import org.jetbrains.kotlin.fir.analysis.cfa.util.PathAwareControlFlowInfo
-import org.jetbrains.kotlin.fir.analysis.cfa.util.merge
-import org.jetbrains.kotlin.fir.analysis.cfa.util.transformValues
+import org.jetbrains.kotlin.fir.analysis.cfa.util.merging as merge
+import org.jetbrains.kotlin.fir.analysis.cfa.util.transformingValues as transformValues
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
 import org.jetbrains.kotlin.fir.declarations.FirValueParameter
 import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression
