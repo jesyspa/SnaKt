@@ -61,6 +61,7 @@ fun <!VIPER_TEXT!>emptyWhen<!>(): Int {
     return 1
 }
 
+@Suppress("UNUSED_EXPRESSION")
 fun <!VIPER_TEXT!>unusedResult<!>(): Int {
     val x = when {
         else -> {
@@ -87,6 +88,7 @@ fun <!VIPER_TEXT!>whenSubjectVal<!>(): Int =
         else -> x
     }
 
+@Suppress("UNUSED_EXPRESSION")
 fun <!VIPER_TEXT!>whenSubjectValNested<!>() {
     when (val x = 1) {
         0 -> 0
@@ -102,6 +104,7 @@ fun <!VIPER_TEXT!>whenSubjectValNested<!>() {
     }
 }
 
+@Suppress("UNUSED_EXPRESSION")
 fun <!VIPER_TEXT!>whenSubjectVarShadowing<!>() {
     val x = 0
     when (val x = 1) {

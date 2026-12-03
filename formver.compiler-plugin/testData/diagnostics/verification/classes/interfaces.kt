@@ -166,9 +166,7 @@ abstract class F {
 
 abstract class H {
     var field: Int = 0
-        set(value) {
-            Unit
-        }
+        set(value) {}
 }
 
 class G : E, F()

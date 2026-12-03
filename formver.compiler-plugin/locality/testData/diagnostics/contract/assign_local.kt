@@ -3,10 +3,10 @@
 import org.jetbrains.kotlin.formver.plugin.Borrowed
 
 val localFunction: (@Borrowed Any) -> Unit =
-    { _: @Borrowed Any -> Unit }
+    { _: @Borrowed Any -> }
 
 val globalFunction: (Any) -> Unit =
-    { _: Any -> Unit }
+    { _: Any -> }
 
 fun `assign global function to local function`() {
     var f: (@Borrowed Any) -> Unit

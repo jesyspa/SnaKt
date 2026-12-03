@@ -37,6 +37,7 @@ fun runFromContext() {
     c()
 }
 
+@Suppress("UNUSED_LAMBDA_EXPRESSION")
 fun `capture local from global lambda capturing`(x: @Borrowed Any) {
     {
         var y = x
@@ -49,6 +50,7 @@ fun `capture local from local receiver lambda capturing`(x: @Borrowed Any) {
     }.callTwice()
 }
 
+@Suppress("UNUSED_LAMBDA_EXPRESSION")
 fun `capture local from nested global lambda`(x: @Borrowed Any) {
     {
         <!LOCALITY_MISMATCH!>{
@@ -248,18 +250,21 @@ fun `resolve shadowing local's owner first`(x: @Borrowed A) {
     borrow(x)
 }
 
+@Suppress("UNUSED_LAMBDA_EXPRESSION")
 fun `assign local to local in lambda`(x: @Borrowed Any) {
     { y: Any ->
         var z: @Borrowed Any = x
     }
 }
 
+@Suppress("UNUSED_LAMBDA_EXPRESSION")
 fun `assign local if-expression to local in lambda`(x: @Borrowed Any) {
     { y: Any ->
         var z: @Borrowed Any = if (false) { x } else { Any() }
     }
 }
 
+@Suppress("UNUSED_LAMBDA_EXPRESSION")
 fun `assign local nested control-flow to global in lambda loop`(x: @Borrowed Any) {
     {
         var z: Any = Any()
@@ -279,6 +284,7 @@ fun `assign local nested control-flow to global in lambda loop`(x: @Borrowed Any
     }
 }
 
+@Suppress("UNUSED_LAMBDA_EXPRESSION")
 fun `assign merged local owners to global`(x: @Borrowed Any) {
     { y: @Borrowed Any ->
         var z: Any = <!LOCALITY_MISMATCH!>if (false) { x } else { y }<!>
@@ -309,6 +315,7 @@ fun `pass capturing anonymous object as global argument`(x: @Borrowed A) {
     })
 }
 
+@Suppress("UNUSED_LAMBDA_EXPRESSION")
 fun `pass outer local as local argument in lambda`(x: @Borrowed A) {
     {
         borrow(x)

@@ -1,6 +1,6 @@
 /is_type_contract.kt: info: Generated Viper text for unverifiableTypeCheck:
 method unverifiableTypeCheck(x: Ref) returns (v_ret_0: Ref)
-  requires isSubtype(typeOf(x), nullable(intType()))
+  requires isSubtype(typeOf(x), nullable(anyType()))
   ensures isSubtype(typeOf(v_ret_0), boolType())
   ensures true ==> isSubtype(typeOf(x), unitType())
 {
